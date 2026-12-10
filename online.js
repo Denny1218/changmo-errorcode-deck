@@ -135,11 +135,13 @@ window.ONLINE = (() => {
   // 이 기기가 그 글을 고칠 수 있게 등록 (암호 확인값이 맞아야 서버가 허락함)
   async function ensureGrant(id, proof) {
     const g = fs.doc(db, 'grants', id + '_' + O.uid);
-    try { if ((await fs.getDoc(g)).exists()) return; } catch (e) {}
+    // 글 암호가 바뀐 뒤라면 예전 확인값으로 만든 등록은 무효라서 새 값으로 다시 씀
+    try { const d = await fs.getDoc(g); if (d.exists() && d.data().proof === proof) return; } catch (e) {}
     await fs.setDoc(g, { post: id, uid: O.uid, proof });
   }
-  // postId 가 있으면 그 글을 고치고, 없으면 새 글
-  O.publish = async ({ postId, title, author, password, boss, season, content }) => {
+  // postId 가 있으면 그 글을 고치고, 없으면 새 글.
+  // newPassword 를 주면 고치면서 암호도 바꿈: 새 소금으로 다시 암호화 → 예전 암호로는 못 열고, 예전에 등록된 기기도 고치거나 지울 수 없음
+  O.publish = async ({ postId, title, author, password, newPassword, boss, season, content }) => {
     need();
     const now = Date.now();
     if (postId) {
@@ -150,6 +152,18 @@ window.ONLINE = (() => {
       const { key, proof } = await derive(password, x.salt);
       try { await decrypt(key, x.iv, x.ct); } catch (e) { throw new Error('이 글의 암호가 아니에요.'); }
       if (!O.isAdmin) await ensureGrant(postId, proof);
+      if (newPassword && newPassword !== password) {
+        const salt = toB64(crypto.getRandomValues(new Uint8Array(16)));
+        const k2 = await derive(newPassword, salt);
+        const e2 = await encrypt(k2.key, content);
+        const b = fs.writeBatch(db);
+        b.set(ref, { title, author, boss, season, salt, iv: e2.iv, ct: e2.ct, createdAt: x.createdAt, updatedAt: now });
+        b.set(fs.doc(db, 'postKeys', postId), { proof: k2.proof });
+        b.set(fs.doc(db, 'grants', postId + '_' + O.uid), { post: postId, uid: O.uid, proof: k2.proof });
+        await b.commit();
+        O.rememberPw(postId, newPassword);
+        return postId;
+      }
       const { iv, ct } = await encrypt(key, content);
       await fs.setDoc(ref, { title, author, boss, season, salt: x.salt, iv, ct, createdAt: x.createdAt, updatedAt: now });
       O.rememberPw(postId, password);

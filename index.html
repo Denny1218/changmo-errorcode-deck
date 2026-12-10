@@ -1446,22 +1446,30 @@ function openPublish() {
       <label>닉네임</label><div><input type="text" id="pbAuthor" maxlength="30" style="width:200px" value="${esc(getNick())}"></div>
       <label>글 암호</label><div><input type="text" id="pbPw" style="width:200px" autocomplete="off" value="${esc(srcPw || lastPw)}">
         <div class="hint">4자 이상. 이 암호를 아는 사람만 보고·고치고·지울 수 있어요. 잊으면 되찾을 수 없어요. 같은 암호를 계속 쓰면 기사단 공용 암호처럼 쓸 수 있어요.</div></div>
+      ${src ? `<label class="pb-new">새 암호</label><div class="pb-new"><input type="text" id="pbNewPw" style="width:200px" autocomplete="off" placeholder="바꿀 때만 적기">
+        <div class="hint">글을 고치면서 암호를 바꿔요. 비워 두면 지금 암호 그대로예요. 바꾸면 예전 암호로는 열 수 없어요.</div></div>` : ''}
     </div>
     <div id="pbErr" style="color:var(--warn);font-size:12px;margin-top:6px"></div>
     <div class="foot"><button data-close>취소</button><button class="primary" id="pbOk">게시</button></div>`);
+  const pbMode = () => (document.querySelector('input[name="pbMode"]:checked') || {}).value || 'new';
+  const syncNew = () => document.querySelectorAll('.pb-new').forEach(el => el.style.display = pbMode() === 'update' ? '' : 'none');
+  document.querySelectorAll('input[name="pbMode"]').forEach(r => r.onchange = syncNew); syncNew();
   $('pbOk').onclick = async () => {
-    const mode = (document.querySelector('input[name="pbMode"]:checked') || {}).value || 'new';
+    const mode = pbMode();
     const title = $('pbTitle').value.trim(), author = $('pbAuthor').value.trim(), password = $('pbPw').value;
+    const newPassword = mode === 'update' && $('pbNewPw') ? $('pbNewPw').value : '';
     if (!title || !author) { $('pbErr').textContent = '제목과 닉네임을 적어 주세요'; return; }
     if (password.length < 4) { $('pbErr').textContent = '글 암호는 4자 이상이어야 해요'; return; }
+    if (newPassword && newPassword.length < 4) { $('pbErr').textContent = '새 암호는 4자 이상이어야 해요'; return; }
     $('pbOk').disabled = true; $('pbErr').textContent = '올리는 중…';
     try {
       const content = { v: 1, plan: { title: plan.title || title, blocks: plan.blocks }, season: s ? { key: s.key, label: s.label, boss: s.boss, mode: s.mode, allowed: s.allowed || [] } : {} };
-      const id = await ONLINE.publish({ postId: mode === 'update' ? src.id : null, title, author, password, boss: s ? s.boss : '',
+      const id = await ONLINE.publish({ postId: mode === 'update' ? src.id : null, title, author, password, newPassword, boss: s ? s.boss : '',
         season: s ? (s.season ? `${s.mode || ''} ${s.season}`.trim() : s.label) : '', content });
       plan.source = { id, title }; touch(); HOME.posts = null;
-      try { localStorage.setItem('gs-nick', author); localStorage.setItem('gs-last-pw', password); } catch (e) {}
-      closeModal(); render(); toast(mode === 'update' ? '글을 고쳤어요' : '게시판에 올렸어요. 글 암호를 함께 볼 사람들에게 알려 주세요');
+      try { localStorage.setItem('gs-nick', author); localStorage.setItem('gs-last-pw', newPassword || password); } catch (e) {}
+      closeModal(); render(); toast(mode !== 'update' ? '게시판에 올렸어요. 글 암호를 함께 볼 사람들에게 알려 주세요'
+        : newPassword && newPassword !== password ? '글을 고치고 암호를 바꿨어요. 새 암호를 함께 볼 사람들에게 알려 주세요' : '글을 고쳤어요');
     } catch (e) { $('pbOk').disabled = false; $('pbErr').textContent = '올리지 못했어요: ' + e.message; }
   };
 }

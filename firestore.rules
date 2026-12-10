@@ -13,7 +13,17 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isAdmin() { return signedIn() && exists(/databases/$(db)/documents/admins/$(request.auth.uid)); }
     function notBlocked() { return !exists(/databases/$(db)/documents/blocked/$(request.auth.uid)); }
-    function hasGrant(id) { return signedIn() && exists(/databases/$(db)/documents/grants/$(id + '_' + request.auth.uid)); }
+    // 등록된 기기라도 글 암호가 바뀌면(확인값이 달라지면) 더는 고치거나 지울 수 없음
+    function hasGrant(id) {
+      return signedIn() && exists(/databases/$(db)/documents/grants/$(id + '_' + request.auth.uid))
+        && get(/databases/$(db)/documents/grants/$(id + '_' + request.auth.uid)).data.proof
+           == get(/databases/$(db)/documents/postKeys/$(id)).data.proof;
+    }
+    // 같은 요청에서 글 암호 확인값이 바뀌는지 (암호 변경)
+    function keyChanged(id) {
+      return getAfter(/databases/$(db)/documents/postKeys/$(id)).data.proof
+          != get(/databases/$(db)/documents/postKeys/$(id)).data.proof;
+    }
     function postFields() { return ['title', 'author', 'boss', 'season', 'salt', 'iv', 'ct', 'createdAt', 'updatedAt']; }
     function validPost() {
       return request.resource.data.keys().hasOnly(postFields())
@@ -44,7 +54,7 @@ service cloud.firestore {
       allow create: if signedIn() && notBlocked() && validPost()
         && getAfter(/databases/$(db)/documents/postKeys/$(id)) != null;
       allow update: if (hasGrant(id) || isAdmin()) && validPost()
-        && request.resource.data.salt == resource.data.salt
+        && (request.resource.data.salt == resource.data.salt || keyChanged(id))
         && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if hasGrant(id) || isAdmin();
     }
@@ -55,13 +65,19 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['proof'])
         && !exists(/databases/$(db)/documents/posts/$(id))
         && getAfter(/databases/$(db)/documents/posts/$(id)) != null;
+      // 암호 변경: 지금 암호를 아는 기기(또는 관리자)가 글을 새 소금으로 다시 암호화하면서 함께 바꿀 때만
+      allow update: if (hasGrant(id) || isAdmin())
+        && request.resource.data.keys().hasOnly(['proof'])
+        && request.resource.data.proof is string
+        && getAfter(/databases/$(db)/documents/posts/$(id)).data.salt
+           != get(/databases/$(db)/documents/posts/$(id)).data.salt;
       allow delete: if hasGrant(id) || isAdmin();
     }
 
     // 문서 이름 = 글ID_기기ID. 글 암호에서 만든 확인값이 맞아야 만들 수 있음
     match /grants/{gid} {
       allow get: if signedIn() && resource.data.uid == request.auth.uid;
-      allow create: if signedIn()
+      allow create, update: if signedIn()
         && request.resource.data.keys().hasOnly(['post', 'uid', 'proof'])
         && request.resource.data.uid == request.auth.uid
         && gid == request.resource.data.post + '_' + request.auth.uid
