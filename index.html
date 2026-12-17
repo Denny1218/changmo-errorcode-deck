@@ -114,6 +114,10 @@ table.st .c{max-width:220px;white-space:pre-wrap;word-break:keep-all;overflow-wr
 table.st td:not(.ord):not(.gr):not(.pk):not(.num) .c{min-width:7em}
 table.st td.nm .c{min-width:4.5em}
 table.st td.pk .c,table.st td.num .c{white-space:nowrap}
+/* AI·필살기·버프가 기본값(균형/자동/자동)과 다르면 눈에 띄게 */
+table.lo select.pick.alt,table.st td.pk.alt{background:#fff1d6;color:#b45309;font-weight:700}
+table.lo select.pick.alt option{color:var(--text);font-weight:400;background:#fff}
+.scard .alt{color:#b45309;font-weight:700}
 table.st td.nm{font-weight:600}
 table.st td.ord{text-align:center;color:var(--sub)}
 table.st td.num,table.st tr.total td{text-align:right}
@@ -351,6 +355,7 @@ const AI_OPTS = ['지원','균형','공격'];
 // 고르기만 하는 칸 (게임의 행동 순서 창과 같은 선택지). 비워 두면 '정하지 않음'
 const PICK_OPTS = { ai: AI_OPTS, ult: ['자동','우선','금지'], buff: ['자동','우선','차선'] };
 const PICK_DEFAULT = { ai: '균형', ult: '자동', buff: '자동' };   // 처음 놓는 캐릭터의 기본값
+const isAlt = (f, v) => !!(PICK_DEFAULT[f] && v && v !== PICK_DEFAULT[f]);   // 기본값과 다르게 고른 값 → 강조
 const FIELDS = [
   ['ai','AI',52],['ult','필살기',52],['buff','버프',52],['cls','클래스',96],['skill','스킬',180],['weapon','무기',80],['armor','방어구',90],
   ['acc','악세',72],['art','아티팩트',110],['note','비고',120],['dmg','딜',70],
@@ -684,7 +689,7 @@ function renderBlocks() {
       h += `<tr data-char="${esc(n)}"><td class="ord">${i + 1}<span class="noprint"><button class="ordbtn" data-act="rup">▲</button><button class="ordbtn" data-act="rdown">▼</button></span></td>
         <td class="nm" title="${esc(n)}">${buff.has(n) ? '<span style="color:var(--buff)">★</span>' : ''}${esc(nick(n))}</td>`;
       for (const [f] of FIELDS) {
-        if (PICK_OPTS[f]) h += `<td><select data-row="${f}" class="pick">${['', ...PICK_OPTS[f]].map(o => `<option${o === (row[f] || '') ? ' selected' : ''}>${o}</option>`).join('')}</select></td>`;
+        if (PICK_OPTS[f]) h += `<td><select data-row="${f}" class="pick${isAlt(f, row[f]) ? ' alt' : ''}">${['', ...PICK_OPTS[f]].map(o => `<option${o === (row[f] || '') ? ' selected' : ''}>${o}</option>`).join('')}</select></td>`;
         else if (f === 'dmg') h += `<td><input type="number" data-row="dmg" value="${esc(row.dmg || '')}" style="text-align:right"></td>`;
         else if (f === 'skill') h += `<td><button class="cellbtn wrap" data-act="skill" title="${esc(row.skill || '')}">${row.skill ? esc(row.skill) : '<span class="ph">스킬 선택</span>'}</button></td>`;
         else if (f === 'cls' && Object.keys((CHARS.get(n) || {}).tiers || {}).length) {
@@ -936,6 +941,7 @@ function parseSkillPaste(text) {
     .map(s => Object.assign(s, { ult: /초필살기/.test(s.tags || '') || undefined }));
 }
 blocksEl.addEventListener('change', e => {
+  if (e.target.classList.contains('pick')) e.target.classList.toggle('alt', isAlt(e.target.dataset.row, e.target.value));
   if (e.target.dataset.row !== 'dmg') return;
   // 다시 그리면 다음 칸 포커스가 날아가므로 막대/합계만 갱신
   const bl = e.target.closest('.block'), b = curPlan().blocks[+bl.dataset.block];
@@ -1531,13 +1537,13 @@ function staticPlanHtml(plan) {
     const cell = (v, cls) => `<td${cls ? ` class="${cls}"` : ''}><div class="c">${esc(v)}</div></td>`;
     const rows = b.order.map((n, i) => {
       const row = b.rows[n] || {}, d = +row.dmg || 0; total += d;
-      return `<tr><td class="ord">${i + 1}</td>${cell(nick(n), 'nm')}${FIELDS.map(([f]) => f === 'dmg' ? cell(d ? d.toLocaleString() : '', 'num') : cell(row[f] || '', PICK_OPTS[f] ? 'pk' : '')).join('')}
+      return `<tr><td class="ord">${i + 1}</td>${cell(nick(n), 'nm')}${FIELDS.map(([f]) => f === 'dmg' ? cell(d ? d.toLocaleString() : '', 'num') : cell(row[f] || '', PICK_OPTS[f] ? 'pk' + (isAlt(f, row[f]) ? ' alt' : '') : '')).join('')}
         <td class="gr"><div class="bar" style="width:${Math.round(d / maxD * 100)}%"></div></td></tr>`;
     }).join('');
     const sum = b.order.length && total ? `<tr class="total"><td colspan="${FIELDS.length + 1}">합계</td><td class="num">${total.toLocaleString()}</td><td></td></tr>` : '';
     // 휴대폰처럼 좁은 화면에서는 표 대신 캐릭터마다 카드로 보여 줌
     const cards = b.order.map((n, i) => { const row = b.rows[n] || {};
-      const items = FIELDS.filter(([f]) => row[f] !== '' && row[f] != null).map(([f, label]) => `<div><span class="k">${label}</span>${esc(f === 'dmg' ? (+row.dmg || 0).toLocaleString() : row[f])}</div>`).join('');
+      const items = FIELDS.filter(([f]) => row[f] !== '' && row[f] != null).map(([f, label]) => `<div${isAlt(f, row[f]) ? ' class="alt"' : ''}><span class="k">${label}</span>${esc(f === 'dmg' ? (+row.dmg || 0).toLocaleString() : row[f])}</div>`).join('');
       return `<div class="scard"><b>${i + 1}. ${esc(nick(n))}</b>${items}</div>`; }).join('')
       + (sum ? `<div class="scard"><b>합계</b> ${total.toLocaleString()}</div>` : '');
     return `<div class="block"><div class="bhead"><span class="deckno">${b.deck}덱</span><b>${esc(b.label || '')}</b><span class="cnt">${b.order.length}/${MAX_PER_DECK}명</span></div>
