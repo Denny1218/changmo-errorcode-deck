@@ -350,6 +350,7 @@ const ATTR_COLOR = {'자유의 불꽃':'--a-fire','활력의 나무':'--a-tree',
 const AI_OPTS = ['지원','균형','공격'];
 // 고르기만 하는 칸 (게임의 행동 순서 창과 같은 선택지). 비워 두면 '정하지 않음'
 const PICK_OPTS = { ai: AI_OPTS, ult: ['자동','우선','금지'], buff: ['자동','우선','차선'] };
+const PICK_DEFAULT = { ai: '균형', ult: '자동', buff: '자동' };   // 처음 놓는 캐릭터의 기본값
 const FIELDS = [
   ['ai','AI',52],['ult','필살기',52],['buff','버프',52],['cls','클래스',96],['skill','스킬',180],['weapon','무기',80],['armor','방어구',90],
   ['acc','악세',72],['art','아티팩트',110],['note','비고',120],['dmg','딜',70],
@@ -713,7 +714,11 @@ function placeChar(bi, name, key) {
   b.cells[key] = name;
   if (!b.order.includes(name)) {
     b.order.push(name);
-    if (!b.rows[name] || !Object.keys(b.rows[name]).length) b.rows[name] = Object.assign({}, S.history[name] || { weapon: '전무' });
+    if (!b.rows[name] || !Object.keys(b.rows[name]).length) {
+      const row = b.rows[name] = Object.assign({}, S.history[name] || { weapon: '전무' });
+      // 예전에 고른 값이 없으면 기본값(균형/자동/자동)으로 미리 골라 둠
+      for (const [k, v] of Object.entries(PICK_DEFAULT)) if (!row[k]) row[k] = v;
+    }
   }
   if (other.has(name)) toast(`${nick(name)}은(는) 다른 덱에도 있어요`, true);
   touch(); render();
