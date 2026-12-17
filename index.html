@@ -417,7 +417,21 @@ function migrate(st) {
     if (String(st.currentSeason || '').startsWith('excel-')) st.currentSeason = null;
     st.v = 4;
   }
+  // 필살기·버프 칸이 생기기 전에 짠 배치: 비어 있으면 자동/자동으로
+  if (st.v < 5) {
+    for (const p of Object.values(st.plans || {})) fillUltBuff(p.blocks);
+    for (const h of Object.values(st.history || {})) { if (!h.ult) h.ult = '자동'; if (!h.buff) h.buff = '자동'; }
+    st.v = 5;
+  }
   return st;
+}
+// 배치된 캐릭터의 필살기·버프가 비어 있으면 '자동'으로 채움 (예전 배치·게시글·덱 파일을 불러올 때)
+function fillUltBuff(blocks) {
+  for (const b of blocks || []) for (const n of b.order || []) {
+    const r = (b.rows || (b.rows = {}))[n] || (b.rows[n] = {});
+    if (!r.ult) r.ult = '자동';
+    if (!r.buff) r.buff = '자동';
+  }
 }
 // 구분(개인/기사단)별 가장 최근 공지 시즌 (data.js 의 시즌은 최신 공지부터 정렬되어 있음)
 function latestSeasons() {
@@ -1446,6 +1460,7 @@ function loadPostIntoEditor(p, c) {
     S.currentSeason = prev; if (added) { S.customSeasons = S.customSeasons.filter(x => x.key !== key); delete S.plans[key]; } return;
   }
   plan.blocks = JSON.parse(JSON.stringify((c.plan || {}).blocks || []));
+  fillUltBuff(plan.blocks);
   plan.title = (c.plan || {}).title || p.title;
   plan.source = { id: p.id, title: p.title };
   activeBlock = 0; touch();
@@ -1730,6 +1745,7 @@ function openDeckLoad(d, fileName) {
       refitBlock(nb);
       return nb;
     });
+    fillUltBuff(plan.blocks);
     if (d.plan.title && to === 'file') plan.title = d.plan.title;
     activeBlock = 0; touch(); closeModal(); render();
     toast('덱을 불러왔어요');
