@@ -25,9 +25,13 @@ header h1{font-size:16px;margin:0 8px 0 0}
 header .sp{flex:1}
 #seasonSel{max-width:360px}
 main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;padding:14px 16px}
-@media(max-width:900px){main{grid-template-columns:1fr}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
 .side{display:flex;flex-direction:column;gap:12px;align-self:start;position:sticky;top:62px;max-height:calc(100vh - 76px);overflow:auto}
+/* 한 줄로 쌓일 때는 왼쪽 패널을 고정하지 않음 (고정하면 아래 배치표가 패널 밑으로 겹쳐 보임) */
+@media(max-width:900px){.side{position:static;max-height:none}}
+/* 휴대폰에서는 버튼 줄이 여러 줄이라 위에 고정하면 화면 절반을 가림 */
+@media(max-width:640px){header{position:static}}
 .side h3{margin:0 0 6px;font-size:13px}
 .kv{font-size:12px;color:var(--sub);margin:3px 0}
 .kv b{color:var(--text);font-weight:600}
@@ -50,14 +54,14 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;padding:14p
 .cap-head input{border:none;padding:0;font-size:17px;font-weight:700;min-width:200px;flex:1;background:transparent}
 .block{border:1px solid var(--line);border-radius:8px;margin-bottom:12px;overflow:hidden}
 .block.active{outline:2px solid var(--accent);outline-offset:-1px}
-.bhead{display:flex;align-items:center;gap:8px;background:#f1f3f6;padding:6px 10px;border-bottom:1px solid var(--line)}
+.bhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#f1f3f6;padding:6px 10px;border-bottom:1px solid var(--line)}
 .bhead .deckno{font-weight:700;font-size:14px}
 .bhead input.label{border:none;background:transparent;font-weight:700;font-size:14px;width:120px;padding:0}
-.bhead .tools{margin-left:auto;display:flex;gap:4px;align-items:center}
+.bhead .tools{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .bhead .cnt{font-size:12px;color:var(--sub)}
 .bhead .dup{color:var(--warn);font-size:12px;font-weight:600}
 .bbody{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:10px}
-@media(max-width:1200px){.bbody{grid-template-columns:1fr}}
+@media(max-width:1200px){.bbody{grid-template-columns:minmax(0,1fr)}}
 .board{display:grid;grid-template-columns:repeat(7,46px);grid-template-rows:repeat(5,46px);gap:3px}
 .cell{border:1px solid var(--line2);border-radius:5px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11.5px;line-height:1.15;padding:2px;position:relative;background:#fff;word-break:keep-all;overflow:hidden}
 .cell.seat-front{background:var(--hot);border-color:var(--hot-b)}
@@ -71,7 +75,7 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;padding:14p
 .cell .x{position:absolute;top:0;right:1px;font-size:10px;color:var(--muted);cursor:pointer;display:none;line-height:1}
 .cell:hover .x{display:block}
 .boss{grid-column:3/6;grid-row:1/3;background:var(--boss);color:var(--boss-t);border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
-.memo{margin-top:6px;width:334px;min-height:44px;resize:vertical;font-size:12px;border-color:var(--line2)}
+.memo{margin-top:6px;width:334px;max-width:100%;box-sizing:border-box;min-height:44px;resize:vertical;font-size:12px;border-color:var(--line2)}
 table.lo{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
 table.lo th{background:#f7f8fa;color:var(--sub);font-weight:600;padding:4px 3px;border:1px solid var(--line2);text-align:center}
 table.lo td{border:1px solid var(--line2);padding:0;height:30px}
@@ -106,6 +110,10 @@ table.st{border-collapse:collapse;font-size:12px}
 table.st th{background:#f7f8fa;color:var(--sub);font-weight:600;padding:4px 6px;border:1px solid var(--line2);white-space:nowrap}
 table.st td{border:1px solid var(--line2);padding:4px 6px;vertical-align:middle}
 table.st .c{max-width:220px;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35}
+/* 좁은 창에서도 칸이 한두 글자로 찌그러지지 않게: 긴 글 칸은 최소 폭, 고르는 칸·숫자는 한 줄 (넘치면 표가 가로로 스크롤) */
+table.st td:not(.ord):not(.gr):not(.pk):not(.num) .c{min-width:7em}
+table.st td.nm .c{min-width:4.5em}
+table.st td.pk .c,table.st td.num .c{white-space:nowrap}
 table.st td.nm{font-weight:600}
 table.st td.ord{text-align:center;color:var(--sub)}
 table.st td.num,table.st tr.total td{text-align:right}
@@ -147,6 +155,13 @@ table.lo td.tx select option,table.lo td.tx select optgroup{color:var(--text)}
 .cm-item .miss{font-size:10px;color:var(--warn);white-space:nowrap}
 .cm-item.hid .nm b{color:var(--muted);text-decoration:line-through}
 .cm-right{overflow:auto;padding:14px 18px}
+/* 휴대폰: 목록을 위, 상세를 아래로 쌓음 (옆으로 두면 상세 칸이 거의 0이 됨) */
+@media(max-width:640px){
+  .cm-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,34vh) minmax(0,1fr)}
+  .cm-left{border-right:none;border-bottom:1px solid var(--line)}
+  .cm-right{padding:10px 12px}
+  .cm-head{flex-wrap:wrap}
+}
 .cm-sec{border:1px solid var(--line2);border-radius:8px;padding:10px 12px;margin-bottom:12px}
 .cm-sec h3{margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:8px}
 .cm-sec h3 .src{font-weight:400;font-size:11px;color:var(--sub)}
@@ -306,7 +321,8 @@ const SEATS = {
 const layoutOf = boss => SEATS[boss] || SEATS['디에네'];
 const isBossCell = (L, r, c) => r >= L.bossR[0] && r <= L.bossR[1] && c >= L.bossC[0] && c <= L.bossC[1];
 // 배치판의 칸 모양 (보스 칸은 하나로 합쳐서 보여 줌)
-const boardStyle = L => `grid-template-columns:repeat(${L.cols},46px);grid-template-rows:repeat(${L.rows},46px)`;
+// 칸 폭은 최대 46px, 좁은 화면(휴대폰)에서는 배치판이 화면 안에 들어오도록 줄어듦
+const boardStyle = L => `grid-template-columns:repeat(${L.cols},minmax(0,46px));grid-template-rows:repeat(${L.rows},46px)`;
 const bossDiv = (L, name) => `<div class="boss" style="grid-row:${L.bossR[0] + 1}/${L.bossR[1] + 2};grid-column:${L.bossC[0] + 1}/${L.bossC[1] + 2}">${esc(name)}</div>`;
 // 보스를 바꿔서 판 모양이 달라지면, 새 판에서 놓을 수 없는 자리의 캐릭터를 빈 자리로 옮김
 function refitBlock(b) {
@@ -329,8 +345,10 @@ const seatKeys = boss => SEATS[boss] ? [...SEATS[boss].front, ...SEATS[boss].sid
 const ATTRS = ['자유의 불꽃','활력의 나무','욕망의 그림자','지성의 결정체','신념의 빛'];
 const ATTR_COLOR = {'자유의 불꽃':'--a-fire','활력의 나무':'--a-tree','욕망의 그림자':'--a-shadow','지성의 결정체':'--a-crystal','신념의 빛':'--a-light'};
 const AI_OPTS = ['지원','균형','공격'];
+// 고르기만 하는 칸 (게임의 행동 순서 창과 같은 선택지). 비워 두면 '정하지 않음'
+const PICK_OPTS = { ai: AI_OPTS, ult: ['자동','우선','금지'], buff: ['자동','우선','차선'] };
 const FIELDS = [
-  ['ai','AI',52],['cls','클래스',96],['skill','스킬',180],['weapon','무기',80],['armor','방어구',90],
+  ['ai','AI',52],['ult','필살기',52],['buff','버프',52],['cls','클래스',96],['skill','스킬',180],['weapon','무기',80],['armor','방어구',90],
   ['acc','악세',72],['art','아티팩트',110],['note','비고',120],['dmg','딜',70],
 ];
 // 자주 쓰는 줄임말 → 공지상의 정식 이름 (캐릭터 관리에서 바꿀 수 있음)
@@ -648,7 +666,7 @@ function renderBlocks() {
       h += `<tr data-char="${esc(n)}"><td class="ord">${i + 1}<span class="noprint"><button class="ordbtn" data-act="rup">▲</button><button class="ordbtn" data-act="rdown">▼</button></span></td>
         <td class="nm" title="${esc(n)}">${buff.has(n) ? '<span style="color:var(--buff)">★</span>' : ''}${esc(nick(n))}</td>`;
       for (const [f] of FIELDS) {
-        if (f === 'ai') h += `<td><select data-row="${f}">${['', ...AI_OPTS].map(o => `<option${o === (row.ai || '') ? ' selected' : ''}>${o}</option>`).join('')}</select></td>`;
+        if (PICK_OPTS[f]) h += `<td><select data-row="${f}" class="pick">${['', ...PICK_OPTS[f]].map(o => `<option${o === (row[f] || '') ? ' selected' : ''}>${o}</option>`).join('')}</select></td>`;
         else if (f === 'dmg') h += `<td><input type="number" data-row="dmg" value="${esc(row.dmg || '')}" style="text-align:right"></td>`;
         else if (f === 'skill') h += `<td><button class="cellbtn wrap" data-act="skill" title="${esc(row.skill || '')}">${row.skill ? esc(row.skill) : '<span class="ph">스킬 선택</span>'}</button></td>`;
         else if (f === 'cls' && Object.keys((CHARS.get(n) || {}).tiers || {}).length) {
@@ -1490,7 +1508,7 @@ function staticPlanHtml(plan) {
     const cell = (v, cls) => `<td${cls ? ` class="${cls}"` : ''}><div class="c">${esc(v)}</div></td>`;
     const rows = b.order.map((n, i) => {
       const row = b.rows[n] || {}, d = +row.dmg || 0; total += d;
-      return `<tr><td class="ord">${i + 1}</td>${cell(nick(n), 'nm')}${FIELDS.map(([f]) => f === 'dmg' ? cell(d ? d.toLocaleString() : '', 'num') : cell(row[f] || '')).join('')}
+      return `<tr><td class="ord">${i + 1}</td>${cell(nick(n), 'nm')}${FIELDS.map(([f]) => f === 'dmg' ? cell(d ? d.toLocaleString() : '', 'num') : cell(row[f] || '', PICK_OPTS[f] ? 'pk' : '')).join('')}
         <td class="gr"><div class="bar" style="width:${Math.round(d / maxD * 100)}%"></div></td></tr>`;
     }).join('');
     const sum = b.order.length && total ? `<tr class="total"><td colspan="${FIELDS.length + 1}">합계</td><td class="num">${total.toLocaleString()}</td><td></td></tr>` : '';
