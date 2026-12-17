@@ -192,7 +192,7 @@ table.lo td.tx select option,table.lo td.tx select optgroup{color:var(--text)}
 .capturing .cell.void{border-color:transparent}
 .new-season{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 16px 0;padding:9px 12px;border:1px solid var(--accent);background:var(--accent-bg);border-radius:8px;font-size:13px}
 .new-season:empty{display:none}
-body.mode-home main,body.mode-home .edit-only,body:not(.mode-home) #home,body:not(.mode-home) .home-only{display:none!important}
+body.no-admin .admin-only,body.mode-home main,body.mode-home .edit-only,body:not(.mode-home) #home,body:not(.mode-home) .home-only{display:none!important}
 #home{max-width:1000px;margin:0 auto;padding:16px}
 .home-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:14px}
 .home-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
@@ -233,8 +233,11 @@ body.mode-home main,body.mode-home .edit-only,body:not(.mode-home) #home,body:no
   <button id="btnCopyImg" class="primary edit-only">이미지 복사</button>
   <button id="btnPng" class="edit-only">PNG 저장</button>
   <button id="btnXlsx" class="edit-only">엑셀 저장</button>
+  <button id="btnDeckSave" class="edit-only" title="지금 시즌의 1덱·2덱을 파일로 저장 (게시하지 않고 보관·다른 기기로 옮기기)">덱 저장</button>
+  <button id="btnDeckLoad" class="edit-only" title="저장해 둔 덱 파일을 골라 불러오기">덱 불러오기</button>
+  <input type="file" id="deckFile" accept=".json,application/json" hidden>
   <button id="btnChars" class="edit-only">캐릭터 관리</button>
-  <button id="btnBackup" class="edit-only">백업/복원</button>
+  <button id="btnBackup" class="edit-only admin-only" title="관리자만 보여요">백업/복원</button>
   <button id="btnEdit" class="home-only" title="배치를 직접 짜고 게시하는 화면">덱 만들기 (편집)</button>
 </header>
 
@@ -1591,6 +1594,10 @@ function renderNet() {
   el.style.color = ONLINE.ready ? 'var(--ok)' : ONLINE.error ? 'var(--warn)' : 'var(--sub)';
   el.title = ONLINE.error || '';
 }
+// 백업/복원은 관리자 기기에서만 보임 (공용 서버를 안 쓰는 설정이면 누구나 보임)
+function renderAdminUi() { document.body.classList.toggle('no-admin', onlineOn() && !ONLINE.isAdmin); }
+renderAdminUi();
+if (onlineOn()) ONLINE.onChange(renderAdminUi);
 $('btnBoard').onclick = openBoard;
 $('btnPublish').onclick = () => openPublish();
 
@@ -1669,6 +1676,60 @@ $('homeQ').oninput = () => renderHome();
 $('homeBoss').onchange = () => renderHome();
 $('btnEdit').onclick = () => setMode('edit');
 $('btnHome').onclick = () => setMode('home');
+
+/* ---------------- 덱 파일 저장/불러오기 ---------------- */
+// 지금 시즌의 1덱·2덱만 파일 하나로 (게시판 글과 같은 모양). 게시하지 않고 보관하거나 다른 기기·사람에게 옮길 때
+$('btnDeckSave').onclick = () => {
+  const plan = curPlan(), s = curSeason();
+  if (!plan || !plan.blocks.some(b => b.order.length)) { toast('저장할 배치가 없어요. 먼저 캐릭터를 배치하세요', true); return; }
+  const data = { type: 'changmo-deck', v: 1, savedAt: Date.now(), plan: { title: plan.title || '', blocks: plan.blocks },
+    season: s ? { key: s.key, label: s.label, boss: s.boss, mode: s.mode, season: s.season || '', allowed: s.allowed || [] } : {} };
+  const name = s ? `${s.mode === '기사단' ? '기사단' : '개인'}_${s.boss}${s.season || ''}` : '배치';
+  download(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), `${name.replace(/[\\/:*?"<>|\s]/g, '')}_덱_${today()}.json`);
+  toast('덱 파일을 저장했어요. [덱 불러오기]로 다시 열 수 있어요');
+};
+$('btnDeckLoad').onclick = () => { $('deckFile').value = ''; $('deckFile').click(); };
+$('deckFile').onchange = async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  let d;
+  try { d = JSON.parse(await f.text()); }
+  catch (_) { toast('덱 파일을 읽지 못했어요', true); return; }
+  if (d && d.plans && !d.plan) { toast('전체 백업 파일이에요. 관리자 [백업/복원]에서 열어 주세요', true); return; }
+  if (!d || !d.plan || !Array.isArray(d.plan.blocks) || !d.plan.blocks.length) { toast('덱 파일이 아니에요', true); return; }
+  openDeckLoad(d, f.name);
+};
+function openDeckLoad(d, fileName) {
+  const cur = curSeason(), fs = d.season || {};
+  const fileSeason = fs.key && seasonList().find(x => x.key === fs.key);
+  const summary = d.plan.blocks.map(b => `<li><b>${b.deck || 1}덱${b.label ? ' ' + esc(b.label) : ''}</b> (${(b.order || []).length}명): ${(b.order || []).map(n => esc(nick(n))).join(', ') || '비어 있음'}</li>`).join('');
+  const same = !fileSeason || !cur || fileSeason.key === cur.key;
+  modal(`<h2>덱 불러오기</h2>
+    <p class="hint" style="word-break:break-all">${esc(fileName)}${fs.label ? ` · 저장한 시즌: <b>${esc(fs.label)}</b>` : ''}${d.savedAt ? ` · ${new Date(d.savedAt).toLocaleString()}` : ''}</p>
+    <ul style="margin:6px 0 12px;padding-left:18px;font-size:13px;line-height:1.6">${summary}</ul>
+    ${same ? `<p>지금 시즌 <b>${esc(cur ? cur.label : '')}</b>에 넣어요.</p>` : `<p><label><input type="radio" name="dlTo" value="cur" checked> 지금 시즌에 넣기: <b>${esc(cur.label)}</b></label><br>
+      <label><input type="radio" name="dlTo" value="file"> 저장했던 시즌에 넣기: <b>${esc(fileSeason.label)}</b></label></p>`}
+    <p class="hint">그 시즌에 짜 둔 1덱·2덱이 파일 내용으로 바뀌어요. 보스가 다르면 자리는 그 보스 판에 맞게 옮겨요.</p>
+    <div class="foot"><button data-close>취소</button><button class="primary" id="dlOk">불러오기</button></div>`);
+  $('dlOk').onclick = () => {
+    const to = (document.querySelector('input[name="dlTo"]:checked') || {}).value || 'cur';
+    const prev = S.currentSeason;
+    if (to === 'file' && fileSeason) S.currentSeason = fileSeason.key;
+    else if (cur) S.currentSeason = cur.key;
+    const s = curSeason(), plan = curPlan();
+    if (!plan) { S.currentSeason = prev; toast('불러올 시즌이 없어요', true); return; }
+    if (plan.blocks.some(b => b.order.length) && !confirm(`${s.label}에 짜 둔 배치가 파일 내용으로 바뀌어요. 계속할까요?`)) { S.currentSeason = prev; return; }
+    plan.blocks = JSON.parse(JSON.stringify(d.plan.blocks)).map(b => {
+      const nb = Object.assign(newBlock(b.deck === 2 ? 2 : 1, '', s.boss), b);
+      nb.cells = nb.cells || {}; nb.order = (nb.order || []).filter(n => Object.values(nb.cells).includes(n)); nb.rows = nb.rows || {}; nb.memo = nb.memo || '';
+      if (to !== 'file') nb.boss = s.boss;   // 다른 시즌에 넣으면 그 시즌 보스로 바꾸고 자리를 맞춤
+      refitBlock(nb);
+      return nb;
+    });
+    if (d.plan.title && to === 'file') plan.title = d.plan.title;
+    activeBlock = 0; touch(); closeModal(); render();
+    toast('덱을 불러왔어요');
+  };
+}
 
 /* ---------------- 백업/복원 ---------------- */
 $('btnBackup').onclick = () => {
