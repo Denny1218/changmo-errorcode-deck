@@ -213,6 +213,8 @@ body.no-admin .admin-only,body.mode-home main,body.mode-home .edit-only,body:not
 .post-row:hover{background:var(--chip)}
 .post-row .tt{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .post-row .meta{font-size:12px;color:var(--sub);white-space:nowrap}
+/* 휴대폰: 제목이 줄어 사라지지 않게 제목은 첫 줄, 보스·작성자는 다음 줄 */
+@media(max-width:640px){.post-row{flex-wrap:wrap;gap:4px 8px}.post-row .tt{flex:1 1 calc(100% - 60px);white-space:normal;word-break:keep-all;overflow-wrap:anywhere}}
 .badge{display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;white-space:nowrap}
 .badge.boss{background:var(--boss);color:var(--boss-t)}
 .badge.new{background:#fef3c7;color:#92400e}
@@ -250,7 +252,6 @@ body.no-admin .admin-only,body.mode-home main,body.mode-home .edit-only,body:not
   <input type="file" id="deckFile" accept=".json,application/json" hidden>
   <button id="btnChars" class="edit-only">캐릭터 관리</button>
   <button id="btnBackup" class="edit-only admin-only" title="관리자만 보여요">백업/복원</button>
-  <button id="btnEdit" class="home-only" title="배치를 직접 짜고 게시하는 화면">덱 만들기 (편집)</button>
 </header>
 
 <!-- 메인: 덱 확인 화면 (대부분은 여기서 게시된 배치만 확인) -->
@@ -258,7 +259,7 @@ body.no-admin .admin-only,body.mode-home main,body.mode-home .edit-only,body:not
   <div id="homeLast"></div>
   <div id="homeSeasons" class="home-grid"></div>
   <div class="home-sec">
-    <div class="home-sec-h"><h2>이번 시즌 덱</h2><span class="hint" id="homeSeasonHint"></span><span class="sp"></span><button class="sm" id="homeImgPost">이미지로 올리기</button><button class="sm" id="homeRefresh">새로고침</button></div>
+    <div class="home-sec-h"><h2>이번 시즌 덱</h2><span class="hint" id="homeSeasonHint"></span><span class="sp"></span><button class="sm" id="btnEdit" title="배치를 직접 짜고 게시하는 화면">덱 만들기 (편집)</button><button class="sm" id="homeImgPost">이미지로 올리기</button><button class="sm" id="homeRefresh">새로고침</button></div>
     <div id="homeCurrent"><div class="hint">불러오는 중…</div></div>
   </div>
   <div class="home-sec">
