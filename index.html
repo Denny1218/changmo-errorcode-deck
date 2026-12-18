@@ -52,6 +52,11 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;padding:14p
 .cap-head .t{font-size:17px;font-weight:700}
 .cap-head .s{font-size:12px;color:var(--sub)}
 .cap-head input{border:none;padding:0;font-size:17px;font-weight:700;min-width:200px;flex:1;background:transparent}
+/* 전체 비고: 편집 화면은 입력 칸, 글 보기·이미지는 노란 상자 */
+.plan-note{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;min-height:34px;resize:vertical;font-size:13px;line-height:1.45;border:1px dashed var(--hot-b);background:#fffdf3}
+.plan-note:focus{border-style:solid;outline:none;background:#fff}
+.plan-note-v{margin:0 0 10px;padding:8px 10px;border:1px solid var(--hot-b);background:#fffbea;border-radius:6px;font-size:13px;line-height:1.45;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.plan-note-v .k{display:block;font-size:11px;font-weight:700;color:var(--buff);margin-bottom:2px}
 .block{border:1px solid var(--line);border-radius:8px;margin-bottom:12px;overflow:hidden}
 .block.active{outline:2px solid var(--accent);outline-offset:-1px}
 .bhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#f1f3f6;padding:6px 10px;border-bottom:1px solid var(--line)}
@@ -292,6 +297,7 @@ body.no-admin .admin-only,body.mode-home main,body.mode-home .edit-only,body:not
         <input id="capTitle" type="text" spellcheck="false">
         <span class="s" id="capSub"></span>
       </div>
+      <textarea id="planNote" class="plan-note" rows="1" spellcheck="false" maxlength="3000" placeholder="전체 비고 (참고 사항) — 예: 보스 속성, 브레이크, 출전 금지 등"></textarea>
       <div id="blocks"></div>
       <div class="addrow noprint">
         <button id="addDeck1">+ 1덱 대안 추가</button>
@@ -648,6 +654,7 @@ function renderBlocks() {
   if (!plan) { el.innerHTML = '<div class="hint">왼쪽 위에서 시즌을 고르세요.</div>'; return; }
   if (activeBlock >= plan.blocks.length) activeBlock = 0;
   document.getElementById('capTitle').value = plan.title || '';
+  const pn = document.getElementById('planNote'); if (pn !== document.activeElement) { pn.value = plan.note || ''; fitNote(pn); }
   document.getElementById('capSub').textContent = s ? [s.allowed && s.allowed.length ? '입장: ' + s.allowed.join(' · ') : '', s.buffDebuff || ''].filter(Boolean).join('  |  ') : '';
   const buff = new Set();  // 버프 표시는 쓰지 않음
   let h = '';
@@ -779,6 +786,8 @@ $('seasonSel').onchange = e => { S.currentSeason = e.target.value; activeBlock =
 $('poolSearch').oninput = renderPool;
 $('poolAllowedOnly').onchange = renderPool;
 $('capTitle').oninput = e => { curPlan().title = e.target.value; touch(); };
+function fitNote(el) { el.style.height = 'auto'; el.style.height = Math.max(34, el.scrollHeight + 2) + 'px'; }
+$('planNote').oninput = e => { curPlan().note = e.target.value; fitNote(e.target); touch(); };
 $('addDeck1').onclick = () => addBlock(1);
 $('addDeck2').onclick = () => addBlock(2);
 function addBlock(deck) {
@@ -988,6 +997,7 @@ $('btnCopyPrev').onclick = () => {
   $('modal').querySelectorAll('[data-copy]').forEach(btn => btn.onclick = () => {
     const src = S.plans[btn.dataset.copy], plan = curPlan();
     plan.blocks = JSON.parse(JSON.stringify(src.blocks)).map(b => { Object.assign(b, { boss: cur.boss }); refitBlock(b); return b; });
+    if (!plan.note) plan.note = src.note || '';   // 지금 시즌에 적어 둔 전체 비고는 지우지 않음
     activeBlock = 0; NEW_SEASON = null; touch(); closeModal(); render(); toast('지난 배치를 가져왔어요. 바뀐 부분만 고치면 돼요');
   });
 };
@@ -1479,6 +1489,7 @@ function loadPostIntoEditor(p, c) {
   plan.blocks = JSON.parse(JSON.stringify((c.plan || {}).blocks || []));
   fillUltBuff(plan.blocks);
   plan.title = (c.plan || {}).title || p.title;
+  plan.note = (c.plan || {}).note || '';
   plan.source = { id: p.id, title: p.title };
   activeBlock = 0; touch();
   if (isHome()) setMode('edit', true); else { closeModal(); render(); }
@@ -1621,7 +1632,7 @@ function openPublish() {
     if (newPassword && newPassword.length < 4) { $('pbErr').textContent = '새 암호는 4자 이상이어야 해요'; return; }
     $('pbOk').disabled = true; $('pbErr').textContent = '올리는 중…';
     try {
-      const content = { v: 1, plan: { title: plan.title || title, blocks: plan.blocks }, season: s ? { key: s.key, label: s.label, boss: s.boss, mode: s.mode, allowed: s.allowed || [] } : {} };
+      const content = { v: 1, plan: { title: plan.title || title, note: plan.note || '', blocks: plan.blocks }, season: s ? { key: s.key, label: s.label, boss: s.boss, mode: s.mode, allowed: s.allowed || [] } : {} };
       const id = await ONLINE.publish({ postId: mode === 'update' ? src.id : null, title, author, password, newPassword, boss: s ? s.boss : '',
         season: s ? (s.season ? `${s.mode || ''} ${s.season}`.trim() : s.label) : '', content });
       plan.source = { id, title }; touch(); HOME.posts = null;
@@ -1633,7 +1644,8 @@ function openPublish() {
 }
 // 글자만 있는 배치표 (게시판 글 보기 + 이미지 복사·저장). 모든 칸이 줄바꿈되고 칸 너비는 내용에 맞춰져서 잘리는 글자가 없음
 function staticPlanHtml(plan) {
-  return (plan.blocks || []).map(b => {
+  const note = plan.note ? `<div class="plan-note-v"><span class="k">비고</span>${esc(plan.note)}</div>` : '';
+  return note + ((plan.blocks || []).map(b => {
     const L = layoutOf(b.boss);
     let g = `<div class="board" style="${boardStyle(L)}">`;
     for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
@@ -1660,7 +1672,7 @@ function staticPlanHtml(plan) {
     return `<div class="block"><div class="bhead"><span class="deckno">${b.deck}덱</span><b>${esc(b.label || '')}</b><span class="cnt">${b.order.length}/${MAX_PER_DECK}명</span></div>
       <div class="sbody"><div class="sboard">${g}${b.memo ? `<div class="smemo">${esc(b.memo)}</div>` : ''}</div>
       <div class="stable"><table class="st"><tr><th>순서</th><th>캐릭터</th>${FIELDS.map(f => `<th>${f[1]}</th>`).join('')}<th>그래프</th></tr>${rows}${sum}</table></div><div class="scards">${cards}</div></div></div>`;
-  }).join('') || '<div class="hint">배치가 비어 있어요.</div>';
+  }).join('') || (note ? '' : '<div class="hint">배치가 비어 있어요.</div>'));
 }
 // 이미지용: 화면 밖에 글자만 있는 표를 그려서 찍음 (창 크기·스크롤과 상관없이 전체가 나옴)
 async function planCanvas(plan, title, sub) {
@@ -1820,7 +1832,7 @@ $('btnHome').onclick = () => setMode('home');
 $('btnDeckSave').onclick = () => {
   const plan = curPlan(), s = curSeason();
   if (!plan || !plan.blocks.some(b => b.order.length)) { toast('저장할 배치가 없어요. 먼저 캐릭터를 배치하세요', true); return; }
-  const data = { type: 'changmo-deck', v: 1, savedAt: Date.now(), plan: { title: plan.title || '', blocks: plan.blocks },
+  const data = { type: 'changmo-deck', v: 1, savedAt: Date.now(), plan: { title: plan.title || '', note: plan.note || '', blocks: plan.blocks },
     season: s ? { key: s.key, label: s.label, boss: s.boss, mode: s.mode, season: s.season || '', allowed: s.allowed || [] } : {} };
   const name = s ? `${s.mode === '기사단' ? '기사단' : '개인'}_${s.boss}${s.season || ''}` : '배치';
   download(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), `${name.replace(/[\\/:*?"<>|\s]/g, '')}_덱_${today()}.json`);
@@ -1865,6 +1877,7 @@ function openDeckLoad(d, fileName) {
     });
     fillUltBuff(plan.blocks);
     if (d.plan.title && to === 'file') plan.title = d.plan.title;
+    plan.note = typeof d.plan.note === 'string' ? d.plan.note : '';
     activeBlock = 0; touch(); closeModal(); render();
     toast('덱을 불러왔어요');
   };
@@ -1913,6 +1926,7 @@ $('btnXlsx').onclick = async () => {
   ws.columns = [{ width: 2 }, ...Array(7).fill({ width: 7 }), { width: 6 }, { width: 10 }, ...FIELDS.map(f => ({ width: Math.max(6, Math.round(f[2] / 7)) })), { width: 10 }];
   ws.mergeCells(1, 2, 1, 21);
   Object.assign(ws.getCell(1, 2), { value: plan.title || '', font: { bold: true, size: 14 } });
+  if (plan.note) { ws.mergeCells(2, 2, 2, 21); Object.assign(ws.getCell(2, 2), { value: '비고: ' + plan.note, alignment: { wrapText: true, vertical: 'top' }, font: { size: 10, color: { argb: 'FF92400E' } }, fill: fill('FFFFFBEA') }); ws.getRow(2).height = Math.min(160, 16 * plan.note.split('\n').length + 6); }
   let r0 = 3;
   for (const b of plan.blocks) {
     ws.mergeCells(r0, 2, r0, 8);
