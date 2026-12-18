@@ -298,7 +298,7 @@ body.no-admin .admin-only,body.mode-home main,body.mode-home .edit-only,body:not
         <input id="capTitle" type="text" spellcheck="false">
         <span class="s" id="capSub"></span>
       </div>
-      <textarea id="planNote" class="plan-note" rows="1" spellcheck="false" maxlength="3000" placeholder="전체 비고 (참고 사항) — 예: 보스 속성, 브레이크, 출전 금지 등"></textarea>
+      <textarea id="planNote" class="plan-note" rows="1" spellcheck="false" maxlength="3000" placeholder="참고사항 — 예: 보스 속성, 브레이크, 출전 금지 등"></textarea>
       <div id="blocks"></div>
       <div class="addrow noprint">
         <button id="addDeck1">+ 1덱 대안 추가</button>
@@ -1645,7 +1645,7 @@ function openPublish() {
 }
 // 글자만 있는 배치표 (게시판 글 보기 + 이미지 복사·저장). 모든 칸이 줄바꿈되고 칸 너비는 내용에 맞춰져서 잘리는 글자가 없음
 function staticPlanHtml(plan) {
-  const note = plan.note ? `<div class="plan-note-v"><span class="k">비고</span>${esc(plan.note)}</div>` : '';
+  const note = plan.note ? `<div class="plan-note-v"><span class="k">참고사항</span>${esc(plan.note)}</div>` : '';
   return note + ((plan.blocks || []).map(b => {
     const L = layoutOf(b.boss);
     let g = `<div class="board" style="${boardStyle(L)}">`;
@@ -1927,7 +1927,7 @@ $('btnXlsx').onclick = async () => {
   ws.columns = [{ width: 2 }, ...Array(7).fill({ width: 7 }), { width: 6 }, { width: 10 }, ...FIELDS.map(f => ({ width: Math.max(6, Math.round(f[2] / 7)) })), { width: 10 }];
   ws.mergeCells(1, 2, 1, 21);
   Object.assign(ws.getCell(1, 2), { value: plan.title || '', font: { bold: true, size: 14 } });
-  if (plan.note) { ws.mergeCells(2, 2, 2, 21); Object.assign(ws.getCell(2, 2), { value: '비고: ' + plan.note, alignment: { wrapText: true, vertical: 'top' }, font: { size: 11, bold: true, color: { argb: 'FF9A3412' } }, fill: fill('FFFFFBEA') }); ws.getRow(2).height = Math.min(160, 16 * plan.note.split('\n').length + 6); }
+  if (plan.note) { ws.mergeCells(2, 2, 2, 21); Object.assign(ws.getCell(2, 2), { value: '참고사항: ' + plan.note, alignment: { wrapText: true, vertical: 'top' }, font: { size: 11, bold: true, color: { argb: 'FF9A3412' } }, fill: fill('FFFFFBEA') }); ws.getRow(2).height = Math.min(160, 16 * plan.note.split('\n').length + 6); }
   let r0 = 3;
   for (const b of plan.blocks) {
     ws.mergeCells(r0, 2, r0, 8);
