@@ -53,9 +53,10 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;padding:14p
 .cap-head .s{font-size:12px;color:var(--sub)}
 .cap-head input{border:none;padding:0;font-size:17px;font-weight:700;min-width:200px;flex:1;background:transparent}
 /* 전체 비고: 편집 화면은 입력 칸, 글 보기·이미지는 노란 상자 */
-.plan-note{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;min-height:34px;resize:vertical;font-size:13px;line-height:1.45;border:1px dashed var(--hot-b);background:#fffdf3}
+.plan-note{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;min-height:34px;resize:vertical;font-size:15px;font-weight:700;color:#9a3412;line-height:1.5;border:1px dashed var(--hot-b);background:#fffdf3}
 .plan-note:focus{border-style:solid;outline:none;background:#fff}
-.plan-note-v{margin:0 0 10px;padding:8px 10px;border:1px solid var(--hot-b);background:#fffbea;border-radius:6px;font-size:13px;line-height:1.45;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.plan-note::placeholder{font-weight:400;color:var(--muted);font-size:13px}
+.plan-note-v{margin:0 0 10px;padding:8px 12px;border:1px solid var(--hot-b);border-left:4px solid #ea580c;background:#fffbea;border-radius:6px;font-size:15px;font-weight:700;color:#9a3412;line-height:1.5;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .plan-note-v .k{display:block;font-size:11px;font-weight:700;color:var(--buff);margin-bottom:2px}
 .block{border:1px solid var(--line);border-radius:8px;margin-bottom:12px;overflow:hidden}
 .block.active{outline:2px solid var(--accent);outline-offset:-1px}
@@ -1926,7 +1927,7 @@ $('btnXlsx').onclick = async () => {
   ws.columns = [{ width: 2 }, ...Array(7).fill({ width: 7 }), { width: 6 }, { width: 10 }, ...FIELDS.map(f => ({ width: Math.max(6, Math.round(f[2] / 7)) })), { width: 10 }];
   ws.mergeCells(1, 2, 1, 21);
   Object.assign(ws.getCell(1, 2), { value: plan.title || '', font: { bold: true, size: 14 } });
-  if (plan.note) { ws.mergeCells(2, 2, 2, 21); Object.assign(ws.getCell(2, 2), { value: '비고: ' + plan.note, alignment: { wrapText: true, vertical: 'top' }, font: { size: 10, color: { argb: 'FF92400E' } }, fill: fill('FFFFFBEA') }); ws.getRow(2).height = Math.min(160, 16 * plan.note.split('\n').length + 6); }
+  if (plan.note) { ws.mergeCells(2, 2, 2, 21); Object.assign(ws.getCell(2, 2), { value: '비고: ' + plan.note, alignment: { wrapText: true, vertical: 'top' }, font: { size: 11, bold: true, color: { argb: 'FF9A3412' } }, fill: fill('FFFFFBEA') }); ws.getRow(2).height = Math.min(160, 16 * plan.note.split('\n').length + 6); }
   let r0 = 3;
   for (const b of plan.blocks) {
     ws.mergeCells(r0, 2, r0, 8);
