@@ -1527,7 +1527,7 @@ async function imageToDataUrl(blob) {
 function showImagePost(p, c, pw) {
   modal(`<h2>${esc(p.title)}</h2><p class="hint">${esc(c.season ? c.season.label : (p.season || ''))} · ${esc(p.author)} · ${esc(fmtTime(p.updatedAt))} · <span class="badge img">이미지 글</span></p>
     <div class="imgpost"><img id="ipImg" src="${esc(c.image || '')}" alt="${esc(p.title)}" title="누르면 원래 크기 / 화면 맞춤"></div>
-    ${c.note ? `<div class="imgnote"><div class="k">비고</div>${esc(c.note)}</div>` : ''}
+    ${c.note ? `<div class="imgnote"><div class="k">참고사항</div>${esc(c.note)}</div>` : ''}
     <div class="foot"><button id="poBack">목록으로</button><span style="flex:1"></span>
       <button id="poDel">삭제</button><button id="poImg">이미지 복사</button><button class="primary" id="poEdit">고치기</button></div>`, 'view');
   $('ipImg').onclick = e => e.target.parentNode.classList.toggle('full');
@@ -1549,11 +1549,11 @@ function openImagePublish(src) {
   let lastPw = ''; try { lastPw = localStorage.getItem('gs-last-pw') || ''; } catch (e) {}
   let img = src ? { url: src.c.image, w: src.c.w, h: src.c.h } : null;
   modal(`<h2>${src ? '이미지 글 고치기' : '이미지로 올리기'}</h2>
-    <p class="hint">엑셀 등 다른 양식으로 만든 배치표 그림을 그대로 올려요. 보는 사람에게는 그림과 비고가 보이고, 편집 화면으로 불러올 수는 없어요. 내용은 글 암호로 잠겨요.</p>
+    <p class="hint">엑셀 등 다른 양식으로 만든 배치표 그림을 그대로 올려요. 보는 사람에게는 그림과 참고사항이 보이고, 편집 화면으로 불러올 수는 없어요. 내용은 글 암호로 잠겨요.</p>
     <div class="cm-grid" style="grid-template-columns:80px minmax(0,1fr)">
       <label>그림</label><div><button id="ipPick">파일 고르기</button> <span class="hint">또는 이 창에서 Ctrl+V 로 붙여넣기</span>
         <input type="file" id="ipFile" accept="image/*" style="display:none"><div id="ipPrev" class="imgpost" style="margin-top:6px"></div><div id="ipInfo" class="hint"></div></div>
-      <label>비고</label><div><textarea id="ipNote" rows="3" maxlength="2000" style="width:100%;box-sizing:border-box" placeholder="참고할 사항 (선택)">${esc(src ? src.c.note || '' : '')}</textarea></div>
+      <label>참고사항</label><div><textarea id="ipNote" rows="3" maxlength="2000" style="width:100%;box-sizing:border-box" placeholder="참고할 사항 (선택)">${esc(src ? src.c.note || '' : '')}</textarea></div>
       <label>시즌</label><div><select id="ipSeason" style="max-width:100%">${list.map(s => `<option value="${esc(s.key)}"${s.key === curKey ? ' selected' : ''}>${esc(s.label)}</option>`).join('')}</select></div>
       <label>제목</label><div><input type="text" id="ipTitle" maxlength="80" style="width:100%" value="${esc(src ? src.p.title : '')}"></div>
       <label>닉네임</label><div><input type="text" id="ipAuthor" maxlength="30" style="width:200px;max-width:100%;box-sizing:border-box" value="${esc(src ? src.p.author : getNick())}"></div>
